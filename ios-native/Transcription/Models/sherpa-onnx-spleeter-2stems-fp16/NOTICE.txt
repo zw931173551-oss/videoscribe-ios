@@ -1,0 +1,8 @@
+Spleeter 2 stems (vocals / accompaniment), FP16 ONNX export
+Copyright (c) 2019-present, Deezer SA. See LICENSE.txt for the MIT license.
+The Spleeter authors explicitly describe the source and pretrained models as MIT
+in the Distribution section of https://github.com/deezer/spleeter/blob/master/paper.md
+Code and model upstream: https://github.com/deezer/spleeter
+Conversion and runtime: https://k2-fsa.github.io/sherpa/onnx/source-separation/models.html
+Archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/sherpa-onnx-spleeter-2stems-fp16.tar.bz2
+Archive SHA-256: d54561979bd2e08a51e7dbd99ac36bb47564e089eefd403636dbca93e811bba2

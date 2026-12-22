@@ -1,0 +1,638 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+        A6D000000000000000000001 /* LocalBackupRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D000000000000000000001 /* LocalBackupRestore.swift */; };
+        A6D000000000000000000002 /* LocalBackupZIP.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6D000000000000000000002 /* LocalBackupZIP.swift */; };
+		A00000000000000000000047 /* BrandLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000047 /* BrandLexicon.swift */; };
+		A00000000000000000000048 /* BrandData in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000048 /* BrandData */; };
+		2D572E4CE97E12A44B77A8CA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B77C293CC11D0BE4991C174F /* Foundation.framework */; };
+		4D8F6EF97DD65FEDCE59A7CA /* UpgradeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43A1BF615E009C7285EF9C03 /* UpgradeUITests.swift */; };
+		A00000000000000000000046 /* SubtitleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000046 /* SubtitleUITests.swift */; };
+		A00000000000000000000045 /* CaptureUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000045 /* CaptureUITests.swift */; };
+		6ABA3172302A355401A5DA9D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B77C293CC11D0BE4991C174F /* Foundation.framework */; };
+		8C7CE241A9D807610964AD2A /* GroupContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E4F66D95661E18EAB289F8 /* GroupContainer.swift */; };
+		92AC8005D18751471CDE11A6 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F3A10A01BD533A5337261B /* ShareViewController.swift */; };
+		A00000000000000000000001 /* VideoScribeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000001 /* VideoScribeApp.swift */; };
+		A00000000000000000000002 /* VideoToolContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000002 /* VideoToolContracts.swift */; };
+		A00000000000000000000044 /* AudioTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000044 /* AudioTools.swift */; };
+		A00000000000000000000043 /* SubtitleTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000043 /* SubtitleTools.swift */; };
+		A00000000000000000000049 /* SubtitleAutoV9Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000049 /* SubtitleAutoV9Engine.swift */; };
+		A00000000000000000000050 /* MiganCoreMLEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000050 /* MiganCoreMLEngine.swift */; };
+		A00000000000000000000051 /* SubtitleShotAndUISegmenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000051 /* SubtitleShotAndUISegmenter.swift */; };
+		A00000000000000000000052 /* SubtitlePillDeScrim.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000052 /* SubtitlePillDeScrim.swift */; };
+		A00000000000000000000101 /* AppRuntimeSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000101 /* AppRuntimeSupport.swift */; };
+		A00000000000000000000102 /* PhotoStudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000102 /* PhotoStudioEngine.swift */; };
+		A00000000000000000000103 /* PhotoStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000103 /* PhotoStudioView.swift */; };
+		A00000000000000000000104 /* CopywritingStudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000104 /* CopywritingStudio.swift */; };
+		A00000000000000000000105 /* TeleprompterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000105 /* TeleprompterView.swift */; };
+		A00000000000000000000042 /* CaptureTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000042 /* CaptureTools.swift */; };
+		A00000000000000000000041 /* ToolArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000041 /* ToolArchive.swift */; };
+		A00000000000000000000003 /* VideoToolModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000003 /* VideoToolModel.swift */; };
+		A00000000000000000000004 /* VideoToolView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000004 /* VideoToolView.swift */; };
+		A725E1200000000000000001 /* RenewalSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = B725E1200000000000000001 /* RenewalSchedule.swift */; };
+		A725E1200000000000000002 /* AutomaticRenewalReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B725E1200000000000000002 /* AutomaticRenewalReminder.swift */; };
+		A00000000000000000000BF0 /* BriefReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000BF0 /* BriefReaderView.swift */; };
+		A00000000000000000000BF1 /* CreatorWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000BF1 /* CreatorWorkspace.swift */; };
+		A00000000000000000000005 /* SystemSpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000005 /* SystemSpeechTranscriber.swift */; };
+		A00000000000000000000006 /* NativePlatformDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000006 /* NativePlatformDownloader.swift */; };
+		A00000000000000000000009 /* SherpaSenseVoiceTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000009 /* SherpaSenseVoiceTranscriber.swift */; };
+		A00000000000000000000011 /* sherpa-onnx.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B00000000000000000000011 /* sherpa-onnx.xcframework */; };
+		A00000000000000000000012 /* onnxruntime.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B00000000000000000000012 /* onnxruntime.xcframework */; };
+		A00000000000000000000013 /* Models in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000013 /* Models */; };
+		A00000000000000000000014 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000014 /* Assets.xcassets */; };
+		A00000000000000000000015 /* PhotoLibraryVideoSaver.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000015 /* PhotoLibraryVideoSaver.swift */; };
+		AAA354832DEBE7EC07A5BEF7 /* VideoScribeShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 7E00BCE45B1FCB2E7DCD0E9F /* VideoScribeShare.appex */; };
+		D6127B64ABC9769B2287B0C4 /* ReviewEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF123C8161BBCF648959A05 /* ReviewEditorView.swift */; };
+		FB231CD984862A6335DE94EF /* GroupContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E4F66D95661E18EAB289F8 /* GroupContainer.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		40402816DD1DBAF72DF19824 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E00000000000000000000002 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E00000000000000000000001;
+			remoteInfo = VideoScribe;
+		};
+		8097F54F5049500D35E141CF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E00000000000000000000002 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3AA4235FB3065C14B57D725E;
+			remoteInfo = VideoScribeShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FAA3CDA5FD26055A3F65C3CD /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AAA354832DEBE7EC07A5BEF7 /* VideoScribeShare.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+        B6D000000000000000000001 /* LocalBackupRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/LocalBackupRestore.swift; sourceTree = "<group>"; };
+        B6D000000000000000000002 /* LocalBackupZIP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/LocalBackupZIP.swift; sourceTree = "<group>"; };
+		B00000000000000000000047 /* BrandLexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/BrandLexicon.swift; sourceTree = "<group>"; };
+		B00000000000000000000048 /* BrandData */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Transcription/BrandData; sourceTree = "<group>"; };
+		43A1BF615E009C7285EF9C03 /* UpgradeUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UpgradeUITests.swift; sourceTree = "<group>"; };
+		B00000000000000000000046 /* SubtitleUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubtitleUITests.swift; sourceTree = "<group>"; };
+		B00000000000000000000045 /* CaptureUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureUITests.swift; sourceTree = "<group>"; };
+		4588BDC6913110DB71E2ED68 /* VideoScribeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VideoScribeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		74F3A10A01BD533A5337261B /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		7E00BCE45B1FCB2E7DCD0E9F /* VideoScribeShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VideoScribeShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9FF123C8161BBCF648959A05 /* ReviewEditorView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReviewEditorView.swift; path = UI/ReviewEditorView.swift; sourceTree = "<group>"; };
+		B00000000000000000000001 /* VideoScribeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoScribeApp.swift; sourceTree = "<group>"; };
+		B00000000000000000000002 /* VideoToolContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/VideoToolContracts.swift; sourceTree = "<group>"; };
+		B00000000000000000000044 /* AudioTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/AudioTools.swift; sourceTree = "<group>"; };
+		B00000000000000000000043 /* SubtitleTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SubtitleTools.swift; sourceTree = "<group>"; };
+		B00000000000000000000049 /* SubtitleAutoV9Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SubtitleAutoV9Engine.swift; sourceTree = "<group>"; };
+		B00000000000000000000050 /* MiganCoreMLEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/MiganCoreMLEngine.swift; sourceTree = "<group>"; };
+		B00000000000000000000051 /* SubtitleShotAndUISegmenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SubtitleShotAndUISegmenter.swift; sourceTree = "<group>"; };
+		B00000000000000000000052 /* SubtitlePillDeScrim.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/SubtitlePillDeScrim.swift; sourceTree = "<group>"; };
+		B00000000000000000000101 /* AppRuntimeSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/AppRuntimeSupport.swift; sourceTree = "<group>"; };
+		B00000000000000000000102 /* PhotoStudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/PhotoStudioEngine.swift; sourceTree = "<group>"; };
+		B00000000000000000000103 /* PhotoStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/PhotoStudioView.swift; sourceTree = "<group>"; };
+		B00000000000000000000104 /* CopywritingStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CopywritingStudio.swift; sourceTree = "<group>"; };
+		B00000000000000000000105 /* TeleprompterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/TeleprompterView.swift; sourceTree = "<group>"; };
+		B00000000000000000000042 /* CaptureTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CaptureTools.swift; sourceTree = "<group>"; };
+		B00000000000000000000041 /* ToolArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/ToolArchive.swift; sourceTree = "<group>"; };
+		B00000000000000000000003 /* VideoToolModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/VideoToolModel.swift; sourceTree = "<group>"; };
+		B00000000000000000000004 /* VideoToolView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/VideoToolView.swift; sourceTree = "<group>"; };
+		B725E1200000000000000001 /* RenewalSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/RenewalSchedule.swift; sourceTree = "<group>"; };
+		B725E1200000000000000002 /* AutomaticRenewalReminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/AutomaticRenewalReminder.swift; sourceTree = "<group>"; };
+		B00000000000000000000BF0 /* BriefReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/BriefReaderView.swift; sourceTree = "<group>"; };
+		B00000000000000000000BF1 /* CreatorWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CreatorWorkspace.swift; sourceTree = "<group>"; };
+		B00000000000000000000005 /* SystemSpeechTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcription/SystemSpeechTranscriber.swift; sourceTree = "<group>"; };
+		B00000000000000000000006 /* NativePlatformDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Downloader/NativePlatformDownloader.swift; sourceTree = "<group>"; };
+		B00000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B00000000000000000000008 /* VideoScribe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = VideoScribe.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000009 /* SherpaSenseVoiceTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcription/SherpaSenseVoiceTranscriber.swift; sourceTree = "<group>"; };
+		B00000000000000000000011 /* sherpa-onnx.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = "Transcription/Vendor/sherpa-onnx.xcframework"; sourceTree = "<group>"; };
+		B00000000000000000000012 /* onnxruntime.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Transcription/Vendor/onnxruntime.xcframework; sourceTree = "<group>"; };
+		B00000000000000000000013 /* Models */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Transcription/Models; sourceTree = "<group>"; };
+		B00000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B00000000000000000000015 /* PhotoLibraryVideoSaver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/PhotoLibraryVideoSaver.swift; sourceTree = "<group>"; };
+		B77C293CC11D0BE4991C174F /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		F6E4F66D95661E18EAB289F8 /* GroupContainer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GroupContainer.swift; path = UI/GroupContainer.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		253C420521FE17C11B6028CB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6ABA3172302A355401A5DA9D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D46F9A4DD0F1A2CB1A91869 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2D572E4CE97E12A44B77A8CA /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000011 /* sherpa-onnx.xcframework in Frameworks */,
+				A00000000000000000000012 /* onnxruntime.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		163F241FB49BF898F7CBF566 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				43A1BF615E009C7285EF9C03 /* UpgradeUITests.swift */,
+				B00000000000000000000046 /* SubtitleUITests.swift */,
+				B00000000000000000000045 /* CaptureUITests.swift */,
+			);
+			name = UITests;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		954B2E63DFE252D4B1BD71A4 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				AA4890A3BC2BE9302D155C16 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		AA4890A3BC2BE9302D155C16 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				B77C293CC11D0BE4991C174F /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		AE0C86A526059E365A9FF4D2 /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				74F3A10A01BD533A5337261B /* ShareViewController.swift */,
+			);
+			name = ShareExtension;
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
+		D00000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000001 /* VideoScribeApp.swift */,
+				B00000000000000000000002 /* VideoToolContracts.swift */,
+				B00000000000000000000044 /* AudioTools.swift */,
+				B00000000000000000000043 /* SubtitleTools.swift */,
+				B00000000000000000000049 /* SubtitleAutoV9Engine.swift */,
+				B00000000000000000000050 /* MiganCoreMLEngine.swift */,
+				B00000000000000000000051 /* SubtitleShotAndUISegmenter.swift */,
+				B00000000000000000000052 /* SubtitlePillDeScrim.swift */,
+				B00000000000000000000101 /* AppRuntimeSupport.swift */,
+				B00000000000000000000102 /* PhotoStudioEngine.swift */,
+				B00000000000000000000103 /* PhotoStudioView.swift */,
+				B00000000000000000000104 /* CopywritingStudio.swift */,
+				B00000000000000000000105 /* TeleprompterView.swift */,
+				B00000000000000000000042 /* CaptureTools.swift */,
+				B00000000000000000000041 /* ToolArchive.swift */,
+				B6D000000000000000000001 /* LocalBackupRestore.swift */,
+				B6D000000000000000000002 /* LocalBackupZIP.swift */,
+				B00000000000000000000003 /* VideoToolModel.swift */,
+				B00000000000000000000004 /* VideoToolView.swift */,
+				B725E1200000000000000001 /* RenewalSchedule.swift */,
+				B725E1200000000000000002 /* AutomaticRenewalReminder.swift */,
+				B00000000000000000000BF0 /* BriefReaderView.swift */,
+				B00000000000000000000BF1 /* CreatorWorkspace.swift */,
+				B00000000000000000000015 /* PhotoLibraryVideoSaver.swift */,
+				B00000000000000000000005 /* SystemSpeechTranscriber.swift */,
+				B00000000000000000000006 /* NativePlatformDownloader.swift */,
+				B00000000000000000000007 /* Info.plist */,
+				B00000000000000000000009 /* SherpaSenseVoiceTranscriber.swift */,
+				B00000000000000000000011 /* sherpa-onnx.xcframework */,
+				B00000000000000000000012 /* onnxruntime.xcframework */,
+				B00000000000000000000013 /* Models */,
+				B00000000000000000000014 /* Assets.xcassets */,
+				D00000000000000000000002 /* Products */,
+				954B2E63DFE252D4B1BD71A4 /* Frameworks */,
+				AE0C86A526059E365A9FF4D2 /* ShareExtension */,
+				163F241FB49BF898F7CBF566 /* UITests */,
+				F6E4F66D95661E18EAB289F8 /* GroupContainer.swift */,
+				9FF123C8161BBCF648959A05 /* ReviewEditorView.swift */,
+				B00000000000000000000047 /* BrandLexicon.swift */,
+				B00000000000000000000048 /* BrandData */,
+			);
+			sourceTree = "<group>";
+		};
+		D00000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B00000000000000000000008 /* VideoScribe.app */,
+				7E00BCE45B1FCB2E7DCD0E9F /* VideoScribeShare.appex */,
+				4588BDC6913110DB71E2ED68 /* VideoScribeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3AA4235FB3065C14B57D725E /* VideoScribeShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3FA4412E08DA95B40587D62B /* Build configuration list for PBXNativeTarget "VideoScribeShare" */;
+			buildPhases = (
+				BAC7B5698CBA89A76AD5649B /* Sources */,
+				6D46F9A4DD0F1A2CB1A91869 /* Frameworks */,
+				6C9260D9F6449DC2180F45EB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VideoScribeShare;
+			productName = VideoScribeShare;
+			productReference = 7E00BCE45B1FCB2E7DCD0E9F /* VideoScribeShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		DAF1DC777CC2AE0A6206F7DB /* VideoScribeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 602C06463A70478B63D4D951 /* Build configuration list for PBXNativeTarget "VideoScribeUITests" */;
+			buildPhases = (
+				3D62A1468B8951CE4CC3AC2E /* Sources */,
+				253C420521FE17C11B6028CB /* Frameworks */,
+				1A8331CE6B63C3539F136E95 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2C531FA51CA1719FFC15DA05 /* PBXTargetDependency */,
+			);
+			name = VideoScribeUITests;
+			productName = VideoScribeUITests;
+			productReference = 4588BDC6913110DB71E2ED68 /* VideoScribeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E00000000000000000000001 /* VideoScribe */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F00000000000000000000002 /* Build configuration list for PBXNativeTarget "VideoScribe" */;
+			buildPhases = (
+				C00000000000000000000002 /* Sources */,
+				C00000000000000000000001 /* Frameworks */,
+				C00000000000000000000003 /* Resources */,
+				FAA3CDA5FD26055A3F65C3CD /* Embed App Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				156F45E8ED02C64C3FE4CC50 /* PBXTargetDependency */,
+			);
+			name = VideoScribe;
+			productName = VideoScribe;
+			productReference = B00000000000000000000008 /* VideoScribe.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E00000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = F00000000000000000000001 /* Build configuration list for PBXProject "VideoScribe" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh_CN;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh_CN,
+				en,
+				Base,
+			);
+			mainGroup = D00000000000000000000001;
+			productRefGroup = D00000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E00000000000000000000001 /* VideoScribe */,
+				3AA4235FB3065C14B57D725E /* VideoScribeShare */,
+				DAF1DC777CC2AE0A6206F7DB /* VideoScribeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1A8331CE6B63C3539F136E95 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6C9260D9F6449DC2180F45EB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000013 /* Models in Resources */,
+				A00000000000000000000048 /* BrandData in Resources */,
+				A00000000000000000000014 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3D62A1468B8951CE4CC3AC2E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D8F6EF97DD65FEDCE59A7CA /* UpgradeUITests.swift in Sources */,
+				A00000000000000000000046 /* SubtitleUITests.swift in Sources */,
+				A00000000000000000000045 /* CaptureUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC7B5698CBA89A76AD5649B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92AC8005D18751471CDE11A6 /* ShareViewController.swift in Sources */,
+				FB231CD984862A6335DE94EF /* GroupContainer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A00000000000000000000001 /* VideoScribeApp.swift in Sources */,
+				A00000000000000000000002 /* VideoToolContracts.swift in Sources */,
+				A00000000000000000000044 /* AudioTools.swift in Sources */,
+				A00000000000000000000043 /* SubtitleTools.swift in Sources */,
+				A00000000000000000000049 /* SubtitleAutoV9Engine.swift in Sources */,
+				A00000000000000000000050 /* MiganCoreMLEngine.swift in Sources */,
+				A00000000000000000000051 /* SubtitleShotAndUISegmenter.swift in Sources */,
+				A00000000000000000000052 /* SubtitlePillDeScrim.swift in Sources */,
+				A00000000000000000000101 /* AppRuntimeSupport.swift in Sources */,
+				A00000000000000000000102 /* PhotoStudioEngine.swift in Sources */,
+				A00000000000000000000103 /* PhotoStudioView.swift in Sources */,
+				A00000000000000000000104 /* CopywritingStudio.swift in Sources */,
+				A00000000000000000000105 /* TeleprompterView.swift in Sources */,
+				A00000000000000000000042 /* CaptureTools.swift in Sources */,
+				A00000000000000000000041 /* ToolArchive.swift in Sources */,
+				A6D000000000000000000001 /* LocalBackupRestore.swift in Sources */,
+				A6D000000000000000000002 /* LocalBackupZIP.swift in Sources */,
+				A00000000000000000000003 /* VideoToolModel.swift in Sources */,
+				A00000000000000000000004 /* VideoToolView.swift in Sources */,
+				A725E1200000000000000001 /* RenewalSchedule.swift in Sources */,
+				A725E1200000000000000002 /* AutomaticRenewalReminder.swift in Sources */,
+				A00000000000000000000BF0 /* BriefReaderView.swift in Sources */,
+				A00000000000000000000BF1 /* CreatorWorkspace.swift in Sources */,
+				A00000000000000000000015 /* PhotoLibraryVideoSaver.swift in Sources */,
+				A00000000000000000000005 /* SystemSpeechTranscriber.swift in Sources */,
+				A00000000000000000000006 /* NativePlatformDownloader.swift in Sources */,
+				A00000000000000000000009 /* SherpaSenseVoiceTranscriber.swift in Sources */,
+				8C7CE241A9D807610964AD2A /* GroupContainer.swift in Sources */,
+				D6127B64ABC9769B2287B0C4 /* ReviewEditorView.swift in Sources */,
+			A00000000000000000000047 /* BrandLexicon.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		156F45E8ED02C64C3FE4CC50 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = VideoScribeShare;
+			target = 3AA4235FB3065C14B57D725E /* VideoScribeShare */;
+			targetProxy = 8097F54F5049500D35E141CF /* PBXContainerItemProxy */;
+		};
+		2C531FA51CA1719FFC15DA05 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = VideoScribe;
+			target = E00000000000000000000001 /* VideoScribe */;
+			targetProxy = 40402816DD1DBAF72DF19824 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		23305C4ED81F57396B67942C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.private.local.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		39A05E9EE7FFE239E6E71273 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.upgrade.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = VideoScribe;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9D706D196DB0F1FEC9F36BFB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.upgrade.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = VideoScribe;
+			};
+			name = Debug;
+		};
+		C168B213258A6C65CC054E48 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.private.local.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F00000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CURRENT_PROJECT_VERSION = 41;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F00000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CURRENT_PROJECT_VERSION = 41;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F00000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.private.local;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F00000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Shared.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				ONLY_ACTIVE_ARCH = NO;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lc++",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.videoscribe.private.local;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3FA4412E08DA95B40587D62B /* Build configuration list for PBXNativeTarget "VideoScribeShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C168B213258A6C65CC054E48 /* Release */,
+				23305C4ED81F57396B67942C /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		602C06463A70478B63D4D951 /* Build configuration list for PBXNativeTarget "VideoScribeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				39A05E9EE7FFE239E6E71273 /* Release */,
+				9D706D196DB0F1FEC9F36BFB /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00000000000000000000001 /* Build configuration list for PBXProject "VideoScribe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F00000000000000000000003 /* Debug */,
+				F00000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00000000000000000000002 /* Build configuration list for PBXNativeTarget "VideoScribe" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F00000000000000000000005 /* Debug */,
+				F00000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E00000000000000000000002 /* Project object */;
+}

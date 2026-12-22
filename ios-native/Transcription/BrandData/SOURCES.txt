@@ -1,0 +1,24 @@
+自媒体助手离线品牌词库
+
+Name Suggestion Index 8.0.20261101，BSD 3-Clause
+https://github.com/osmlab/name-suggestion-index
+https://registry.npmjs.org/name-suggestion-index/-/name-suggestion-index-8.0.20261101.tgz
+npm SHA-512: eXXMnTjOBmg+VD5mafRYA3kptgwRG4rB4cxSs2gItGQeR6N1cp+5BXxTZ3Uj4PYsgNYUSQ3UD9ma7D3XWCF8zA==
+随附 NameSuggestionIndex-LICENSE.txt。只提取关联 Wikidata 的中文商业名称与英文别名。
+
+Wikidata 结构化品牌标签，CC0
+https://www.wikidata.org/wiki/Wikidata:Data_access
+在 2026-11-21 提取，查询使用 ?item wdt:P31 wd:Q431289 与 rdfs:label 的 zh 标签。
+第 21 版补充连锁咖啡、餐饮、便利店、零售、超市和酒店的中文标签（zh、zh-cn、zh-hans）。新增 1,012 个名称可通过词库搜索。
+
+少量商品名称对照各品牌公开菜单，只保留名称，不包含网页文案、图片或价格。
+https://chagee.com.sg/zh-sg/product/fresh-milk-tea-series
+https://www.lkcoffee.com/products/39
+
+Unicode Unihan 17.0.0，Unicode License V3
+https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip
+SHA-256: f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e
+只提取 kTGHZ2013 多音字读法，用于提供可人工核对的拼写候选。
+
+SanDisk／闪迪，中英文均可检索和复制。官方名称取自品牌官网。
+https://www.sandisk.com/zh-cn/company/distributors

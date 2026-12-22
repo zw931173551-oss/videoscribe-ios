@@ -1,0 +1,29 @@
+VideoScribe on-device speech recognition third-party notices
+
+1. sherpa-onnx 2.0.1, k2-fsa and contributors, Apache License 2.0.
+   Source: https://github.com/k2-fsa/sherpa-onnx
+   Source revision: 935e5ded3d949a8b557ac44ef4dad03a7d2038e7
+   iOS static XCFramework archive SHA-256:
+   88aa569f71b7903e0bbdfbe6e2e114b3b95862b1ef0759eea3024f82926d7374
+   The Swift wrapper has one local change: import SherpaOnnxC in an Xcode app target.
+   See SHERPA_LICENSE.
+
+2. ONNX Runtime 1.28.2, Microsoft Corporation and contributors, MIT License.
+   Source: https://github.com/microsoft/onnxruntime
+   Distribution: https://github.com/csukuangfj/onnxruntime-libs
+   iOS static XCFramework archive SHA-256:
+   2c2299acbb461d26d4bac4bc85985d40e7c7177ed6072703ae0846d88b0b4599
+   See ONNXRUNTIME_LICENSE.
+
+3. SenseVoice Small model, Alibaba Group / FunAudioLLM; ONNX conversion by k2-fsa.
+   Model: sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17, int8.
+   Fixed upstream revision: 2365baeacb507f821a0c8120fcee3d484dba7a07
+   Source: https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17
+   Model weights are subject to the separate FunASR Model Open Source License
+   Agreement 1.1. See MODEL_LICENSE; do not substitute the runtime's license.
+
+4. MI-GAN v2 inpainting generator, Picsart AI Research, MIT License.
+   Source: https://github.com/Picsart-AI-Research/MI-GAN
+   Upstream ONNX SHA-256:
+   6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b
+   Compiled CoreML MLProgram bundle: migan_v2_512.mlmodelc (iOS 16.0+).
