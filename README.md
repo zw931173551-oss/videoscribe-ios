@@ -12,7 +12,11 @@
 
 前往 [GitHub Releases](https://github.com/zw931173551-oss/videoscribe-ios/releases) 下载最新 **`VideoScribe-V1.0.1-unsigned.ipa`**（已内置全部离线模型）：
 
-- **Mac 用户（最稳，推荐）**：使用你自己的免费 Apple ID 在 Xcode 登录一次后，运行本仓库内置的 [scripts/mac_auto_resign.sh](scripts/mac_auto_resign.sh) 即可免密签名并安装到你的 iPhone（无需 SideStore / LocalDevVPN，支持 USB 或同 Wi-Fi 无线续签，原地覆盖 100% 保留原有数据）。
+- **Mac 用户（最稳，推荐）**：使用你自己的免费 Apple ID 在 Xcode 登录一次后，运行本仓库内置的 [scripts/mac_auto_resign.sh](scripts/mac_auto_resign.sh) 即可免密签名并安装到你的 iPhone（无需 SideStore / LocalDevVPN，支持 USB 或同 Wi-Fi 无线续签，原地覆盖 100% 保留原有数据；注：免费个人账号默认剥离系统分享扩展 `ShareExtension` 以避免超出 3 应用槽位上限）：
+  ```bash
+  # 先插线运行 xcrun devicectl list devices 查看你的 iPhone UDID
+  IPA_PATH=./VideoScribe-V1.0.1-unsigned.ipa DEVICE_UDID=你的UDID TEAM_ID=你的TeamID ./scripts/mac_auto_resign.sh
+  ```
 - **Windows 用户**：可使用 **AltStore Classic**（电脑运行 AltServer 同 Wi-Fi 自动刷新）或 **Sideloadly**，用自己的 Apple ID 自签安装；若后续 SideStore 修复 Apple 登录校验（`-20970`），也可继续使用 SideStore。
 - **免费签名说明**：使用免费个人 Apple ID 签名时，苹果限制每 7 天过期一次；重新覆盖安装不会丢失 App 内已保存的文稿与视频。
 
@@ -108,7 +112,7 @@ xcodebuild -project ios-native/VideoScribe.xcodeproj \
 
 python3 scripts/package_ipa.py \
   /tmp/vs_build/Build/Products/Release-iphoneos/VideoScribe.app \
-  ./VideoScribe-V1.0.0-unsigned.ipa
+  ./VideoScribe-V1.0.1-unsigned.ipa
 ```
 
 ---
@@ -124,9 +128,10 @@ python3 scripts/package_ipa.py \
 ├── docs/images/                   # 界面预览图（已压缩）
 ├── scripts/
 │   ├── fetch_assets.sh            # 一键恢复 Release 模型与 XCFramework
+│   ├── mac_auto_resign.sh         # Mac 官方 Xcode 通道免密续签模板脚本
 │   └── package_ipa.py             # 无 AppleDouble 元数据的 IPA 打包脚本
 └── ios-native/
-    ├── VideoScribe.xcodeproj/     # Xcode 工程（iOS 18.1+，Build 41）
+    ├── VideoScribe.xcodeproj/     # Xcode 工程（iOS 18.1+，V1.0.1 Build 42）
     ├── VideoScribeApp.swift       # 应用入口
     ├── ShareExtension/            # 系统分享扩展
     ├── Downloader/                # 公开链接实验性解析模块

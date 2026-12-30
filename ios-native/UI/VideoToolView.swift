@@ -500,6 +500,21 @@ struct VideoToolView: View {
                                     .padding(.horizontal, 12)
                                     .padding(.top, 2)
                                     .accessibilityIdentifier("renewalNotificationToggle")
+                                    if !automaticRenewal.status.isEmpty {
+                                        Text(automaticRenewal.status)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .accessibilityIdentifier("renewalStatus")
+                                    }
+                                    if automaticRenewal.permissionBlocked {
+                                        Button("打开系统通知设置") { openSystemSettings() }
+                                            .font(.caption)
+                                    }
+                                    if automaticRenewal.isEnabled && automaticRenewal.isAcknowledged {
+                                        Button("恢复本轮提醒") { automaticRenewal.restoreCurrentCycle() }
+                                            .font(.caption)
+                                            .accessibilityIdentifier("renewalRestoreSettings")
+                                    }
                                 }
                             }
                             .font(.footnote)
@@ -611,15 +626,22 @@ struct VideoToolView: View {
         .fullScreenCover(isPresented: $showTeleprompterRunner) {
             TeleprompterRunnerView(store: teleprompterStore) { recordedURL in
                 showTeleprompterRunner = false
-                guard !isInteractionLocked else { return }
-                do {
-                    let copied = try VideoToolModel.copyToPrivateTemporaryFile(recordedURL)
-                    clearFailureState()
-                    model.selectVideo(copied, sourceName: "提词器录制")
-                    tab = 0
-                } catch {
-                    clearFailureState()
-                    model.errorMessage = "载入录制视频失败：\(error.localizedDescription)"
+                guard !isInteractionLocked && model.draftError == nil else {
+                    model.errorMessage = "当前有未完成任务或未保存草稿，录制视频已尝试保存至相册。"
+                    return
+                }
+                Task {
+                    do {
+                        let copied = try await Task.detached(priority: .userInitiated) {
+                            try VideoToolModel.copyToPrivateTemporaryFile(recordedURL)
+                        }.value
+                        clearFailureState()
+                        model.selectVideo(copied, sourceName: "提词器录制")
+                        tab = 0
+                    } catch {
+                        clearFailureState()
+                        model.errorMessage = "载入录制视频失败：\(error.localizedDescription)"
+                    }
                 }
             }
             .environmentObject(appearance)

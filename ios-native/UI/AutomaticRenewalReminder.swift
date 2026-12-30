@@ -59,8 +59,6 @@ final class AutomaticRenewalReminder: ObservableObject {
     }
 
     func restoreCurrentCycle() {
-        acknowledgedExpiration = nil
-        defaults.removeObject(forKey: Self.acknowledgedKey)
         Task { @MainActor in
             await enqueue {
                 self.acknowledgedExpiration = nil

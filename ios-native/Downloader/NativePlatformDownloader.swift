@@ -1223,7 +1223,7 @@ private final class PublicWebResolver: NSObject, WKNavigationDelegate, WKScriptM
         case .xiaohongshu:
             isAuthoritativeDetail = apiPath.contains("/api/sns/web/") && apiPath.contains("/feed")
         case .kuaishou:
-            isAuthoritativeDetail = apiPath.contains("/graphql") || apiPath.contains("/photo/info") || apiPath.contains("/rest/wd/")
+            isAuthoritativeDetail = apiPath.contains("/graphql") || apiPath.contains("/photo/info") || apiPath.contains("/rest/wd/") || apiPath.contains("/rest/n/photo/")
         }
         if status == 401 && isAuthoritativeDetail {
             linkLog.notice("Public page response requires login; stopping")

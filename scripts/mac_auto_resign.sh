@@ -4,24 +4,20 @@ set -euo pipefail
 # ==============================================================================
 # VideoScribe（自媒体助手）Mac 官方 Xcode 通道一键免密续签模板脚本
 # 适用场景：免费个人 Apple ID（7 天签名），无需 SideStore / LocalDevVPN
-# 使用前请先填写下方 3 个参数，并确保已在 Xcode → Settings → Accounts 登录你的 Apple ID
+# 说明：免费个人账号默认剥离系统分享扩展（ShareExtension），避免超出 3 应用上限
 # ==============================================================================
 
-# 1) 你的无签名 IPA 路径（从 GitHub Release 下载或本地编译）
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+export LC_ALL="en_US.UTF-8"
+
 IPA_PATH="${IPA_PATH:-./VideoScribe-V1.0.1-unsigned.ipa}"
-
-# 2) 你的 iPhone UDID（插线运行 `xcrun devicectl list devices` 查看）
 DEVICE_UDID="${DEVICE_UDID:-YOUR_IPHONE_UDID}"
-
-# 3) 你的个人免费 Team ID（在 Xcode Signing & Capabilities 或钥匙串证书 OU= 后查看）
 TEAM_ID="${TEAM_ID:-YOUR_TEAM_ID}"
-
-# 4) 你的专属 Bundle ID（保持与首次安装一致即可原地覆盖保留数据）
 BUNDLE_ID="${BUNDLE_ID:-com.videoscribe.local.${TEAM_ID}}"
 
 if [[ "$DEVICE_UDID" == "YOUR_IPHONE_UDID" || "$TEAM_ID" == "YOUR_TEAM_ID" ]]; then
-  echo "请先编辑本脚本或通过环境变量传入 DEVICE_UDID 与 TEAM_ID："
-  echo "  IPA_PATH=./VideoScribe-V1.0.1-unsigned.ipa DEVICE_UDID=xxxx TEAM_ID=xxxx ./scripts/mac_auto_resign.sh"
+  echo "请先通过环境变量传入参数或编辑脚本顶部变量："
+  echo "  IPA_PATH=./VideoScribe-V1.0.1-unsigned.ipa DEVICE_UDID=你的UDID TEAM_ID=你的TeamID ./scripts/mac_auto_resign.sh"
   exit 1
 fi
 
@@ -30,31 +26,45 @@ if [[ ! -f "$IPA_PATH" ]]; then
   exit 1
 fi
 
-CERT_SHA="$(python3 - "$TEAM_ID" <<'PY'
-import subprocess, re, sys
-team = sys.argv[1]
-out = subprocess.check_output(["security", "find-identity", "-v", "-p", "codesigning"], text=True)
-shas = re.findall(r'\)\s+([0-9A-F]{40})\s+"Apple Development:', out)
-pem = subprocess.check_output(["security", "find-certificate", "-a", "-Z", "-p"], text=True)
-for sha in shas:
-    for b in pem.split("SHA-1 hash: ")[1:]:
-        if b.startswith(sha):
-            m = re.search(r'(-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----)', b, re.S)
-            if m:
-                subj = subprocess.check_output(["openssl", "x509", "-noout", "-subject"], input=m.group(1), text=True)
-                if f"OU={team}" in subj or f"OU = {team}" in subj:
-                    print(sha)
-                    sys.exit(0)
+find_cert_sha() {
+  python3 - "$1" "${2:-}" <<'PY'
+import hashlib, plistlib, re, subprocess, sys
+team, prof_path = sys.argv[1], sys.argv[2]
+out = subprocess.check_output(["security", "find-identity", "-v", "-p", "codesigning"]).decode("utf-8", "replace")
+valid_shas = re.findall(r'\)\s+([0-9A-F]{40})\s+"Apple Development:', out)
+if not valid_shas:
+    sys.exit(1)
+if prof_path:
+    try:
+        with open(prof_path, "rb") as f:
+            prof = plistlib.load(f)
+        prof_shas = {hashlib.sha1(c).hexdigest().upper() for c in prof.get("DeveloperCertificates", [])}
+        for sha in valid_shas:
+            if sha in prof_shas:
+                print(sha); sys.exit(0)
+    except Exception:
+        pass
+pem = subprocess.check_output(["security", "find-certificate", "-a", "-Z", "-p"]).decode("utf-8", "replace")
+sha_to_pem = {}
+for b in pem.split("SHA-1 hash: ")[1:]:
+    first = b.splitlines()[0].strip().upper()
+    m = re.search(r'(-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----)', b, re.S)
+    if m and first not in sha_to_pem:
+        sha_to_pem[first] = m.group(1)
+ou_re = re.compile(rf'(?:^|[/,])\s*OU\s*=\s*{re.escape(team)}(?:$|[/,])')
+for sha in valid_shas:
+    cpem = sha_to_pem.get(sha)
+    if not cpem:
+        continue
+    subj = subprocess.check_output(["openssl", "x509", "-noout", "-subject"], input=cpem.encode("utf-8")).decode("utf-8", "replace")
+    if ou_re.search(subj):
+        print(sha); sys.exit(0)
+sys.exit(1)
 PY
-)"
+}
 
-if [[ -z "$CERT_SHA" ]]; then
-  echo "❌ 钥匙串未找到 Team=$TEAM_ID 的 Apple Development 证书，请先在 Xcode 登录该 Apple ID。"
-  exit 1
-fi
-
-TMP_DIR="$(mktemp -d /tmp/vs_oss_resign.XXXXXX)"
-trap 'rm -rf "$TMP_DIR"' EXIT
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/vs_oss_resign.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT INT TERM HUP
 
 PROBE_DIR="$TMP_DIR/probe"
 mkdir -p "$PROBE_DIR/Probe.xcodeproj"
@@ -94,26 +104,41 @@ cat > "$PROBE_DIR/Probe.xcodeproj/project.pbxproj" <<'EOF'
 EOF
 
 echo "正在获取官方 7 天描述文件..."
-xcodebuild -project "$PROBE_DIR/Probe.xcodeproj" -target Probe -configuration Debug -sdk iphoneos \
-  -destination "id=$DEVICE_UDID" -allowProvisioningUpdates CODE_SIGN_STYLE=Automatic \
-  DEVELOPMENT_TEAM="$TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" SYMROOT="$TMP_DIR/build" build >/dev/null
+if ! xcodebuild -project "$PROBE_DIR/Probe.xcodeproj" -target Probe -configuration Debug -sdk iphoneos \
+  -destination "id=$DEVICE_UDID" -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM_ID" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+  SYMROOT="$TMP_DIR/build" build >"$TMP_DIR/xcodebuild.log" 2>&1; then
+  echo "❌ 获取描述文件失败："
+  tail -n 20 "$TMP_DIR/xcodebuild.log"
+  exit 1
+fi
 
 PROFILE_PATH="$TMP_DIR/build/Debug-iphoneos/Probe.app/embedded.mobileprovision"
-security cms -D -i "$PROFILE_PATH" > "$TMP_DIR/profile.plist" 2>/dev/null
+[[ -f "$PROFILE_PATH" ]] || { echo "❌ 未生成 embedded.mobileprovision"; exit 1; }
+security cms -D -i "$PROFILE_PATH" > "$TMP_DIR/profile.plist" 2>"$TMP_DIR/cms.log" || { cat "$TMP_DIR/cms.log"; exit 1; }
 python3 -c 'import plistlib,sys; p=plistlib.load(open(sys.argv[1],"rb")); plistlib.dump(p["Entitlements"], open(sys.argv[2],"wb"))' "$TMP_DIR/profile.plist" "$TMP_DIR/entitlements.plist"
 
+CERT_SHA="$(find_cert_sha "$TEAM_ID" "$TMP_DIR/profile.plist" 2>/dev/null || true)"
+if [[ -z "$CERT_SHA" ]]; then
+  echo "❌ 钥匙串未找到匹配 Team=$TEAM_ID 的有效 Apple Development 证书，请先在 Xcode 登录该 Apple ID。"
+  exit 1
+fi
+
 unzip -q "$IPA_PATH" -d "$TMP_DIR/unpacked"
-APP_PATH="$(find "$TMP_DIR/unpacked/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+APP_PATH="$(find "$TMP_DIR/unpacked/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1 || true)"
+[[ -n "$APP_PATH" && -d "$APP_PATH" ]] || { echo "❌ IPA 内未找到 .app"; exit 1; }
+
+# 免费个人账号默认剥离 ShareExtension 以避免占用额外 App ID 槽位
 rm -rf "$APP_PATH/PlugIns"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" "$APP_PATH/Info.plist"
 cp "$PROFILE_PATH" "$APP_PATH/embedded.mobileprovision"
 if [[ -d "$APP_PATH/Frameworks" ]]; then
-  find "$APP_PATH/Frameworks" \( -name "*.framework" -o -name "*.dylib" \) -print0 | while IFS= read -r -d '' item; do
-    codesign --force --sign "$CERT_SHA" --timestamp=none "$item" >/dev/null 2>&1
-  done
+  while IFS= read -r -d '' item; do
+    codesign --force --sign "$CERT_SHA" --timestamp=none "$item" >"$TMP_DIR/codesign.log" 2>&1 || { tail -n 15 "$TMP_DIR/codesign.log"; exit 1; }
+  done < <(find "$APP_PATH/Frameworks" \( -name "*.framework" -o -name "*.dylib" \) -print0)
 fi
-codesign --force --sign "$CERT_SHA" --entitlements "$TMP_DIR/entitlements.plist" --timestamp=none "$APP_PATH" >/dev/null 2>&1
+codesign --force --sign "$CERT_SHA" --entitlements "$TMP_DIR/entitlements.plist" --timestamp=none "$APP_PATH" >"$TMP_DIR/codesign.log" 2>&1 || { tail -n 15 "$TMP_DIR/codesign.log"; exit 1; }
 
 echo "正在向设备原地覆盖安装..."
-xcrun devicectl device install app --device "$DEVICE_UDID" "$APP_PATH"
+xcrun devicectl device install app --device "$DEVICE_UDID" --timeout 180 "$APP_PATH"
 echo "✅ 续签并安装成功！"
