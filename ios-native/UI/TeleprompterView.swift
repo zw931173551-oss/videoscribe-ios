@@ -2,8 +2,23 @@ import AVFoundation
 import Foundation
 import SwiftUI
 #if os(iOS)
+import Speech
 import UIKit
 #endif
+
+enum TeleprompterScrollMode: String, CaseIterable, Identifiable {
+    case voiceFollow = "voice"
+    case autoScroll = "auto"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .voiceFollow: return "语音跟读"
+        case .autoScroll: return "匀速滚动"
+        }
+    }
+}
 
 @MainActor
 final class TeleprompterScriptStore: ObservableObject {
@@ -13,9 +28,14 @@ final class TeleprompterScriptStore: ObservableObject {
     private static let mirrorKey = "v10.teleprompter.mirror"
     private static let cameraKey = "v10.teleprompter.camera"
     private static let themeKey = "v10.teleprompter.dark"
+    private static let scrollModeKey = "v10.teleprompter.scrollMode"
+    private static let autoSavePhotosKey = "v10.teleprompter.autoSavePhotos"
 
     @Published var script: String {
         didSet { UserDefaults.standard.set(script, forKey: Self.scriptKey) }
+    }
+    @Published var scrollMode: TeleprompterScrollMode {
+        didSet { UserDefaults.standard.set(scrollMode.rawValue, forKey: Self.scrollModeKey) }
     }
     @Published var speed: Double {
         didSet { UserDefaults.standard.set(speed, forKey: Self.speedKey) }
@@ -29,6 +49,9 @@ final class TeleprompterScriptStore: ObservableObject {
     @Published var cameraBackdrop: Bool {
         didSet { UserDefaults.standard.set(cameraBackdrop, forKey: Self.cameraKey) }
     }
+    @Published var autoSaveToPhotos: Bool {
+        didSet { UserDefaults.standard.set(autoSaveToPhotos, forKey: Self.autoSavePhotosKey) }
+    }
     @Published var darkTheme: Bool {
         didSet { UserDefaults.standard.set(darkTheme, forKey: Self.themeKey) }
     }
@@ -37,12 +60,23 @@ final class TeleprompterScriptStore: ObservableObject {
     init() {
         let d = UserDefaults.standard
         self.script = d.string(forKey: Self.scriptKey) ?? ""
+        if let rawMode = d.string(forKey: Self.scrollModeKey),
+           let parsed = TeleprompterScrollMode(rawValue: rawMode) {
+            self.scrollMode = parsed
+        } else {
+            self.scrollMode = .voiceFollow
+        }
         let sp = d.double(forKey: Self.speedKey)
         self.speed = sp > 0 ? sp : 1.2
         let fs = d.double(forKey: Self.fontKey)
         self.fontSize = fs >= 18 ? fs : 30
         self.mirrored = d.bool(forKey: Self.mirrorKey)
         self.cameraBackdrop = d.bool(forKey: Self.cameraKey)
+        if d.object(forKey: Self.autoSavePhotosKey) == nil {
+            self.autoSaveToPhotos = true
+        } else {
+            self.autoSaveToPhotos = d.bool(forKey: Self.autoSavePhotosKey)
+        }
         if d.object(forKey: Self.themeKey) == nil {
             self.darkTheme = true
         } else {
@@ -51,16 +85,483 @@ final class TeleprompterScriptStore: ObservableObject {
     }
 }
 
+enum TeleprompterScriptSegment: Identifiable, Equatable {
+    case spacer(Int)
+    case text(Int, String)
+
+    var id: Int {
+        switch self {
+        case .spacer(let idx), .text(let idx, _):
+            return idx
+        }
+    }
+
+    var textContent: String? {
+        if case .text(_, let content) = self { return content }
+        return nil
+    }
+
+    static func build(from script: String) -> [TeleprompterScriptSegment] {
+        let normalized = script
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        var rawLines = normalized.components(separatedBy: "\n")
+        while let last = rawLines.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
+            rawLines.removeLast()
+        }
+        var result: [TeleprompterScriptSegment] = []
+        var nextIndex = 0
+        for line in rawLines {
+            if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                result.append(.spacer(nextIndex))
+                nextIndex += 1
+            } else if line.count <= 400 {
+                result.append(.text(nextIndex, line))
+                nextIndex += 1
+            } else {
+                for chunk in chunkLongLine(line) {
+                    result.append(.text(nextIndex, chunk))
+                    nextIndex += 1
+                }
+            }
+        }
+        return result
+    }
+
+    private static func chunkLongLine(_ line: String) -> [String] {
+        let breakChars: Set<Character> = ["。", "！", "？", "；", "…", "!", "?", "，", ",", " "]
+        var chunks: [String] = []
+        var current = ""
+        for ch in line {
+            current.append(ch)
+            if (current.count >= 240 && breakChars.contains(ch)) || current.count >= 300 {
+                chunks.append(current)
+                current = ""
+            }
+        }
+        if !current.isEmpty {
+            chunks.append(current)
+        }
+        return chunks
+    }
+}
+
+/// Monotonic forward-window matcher that tracks spoken ASR text against script segments.
+/// Advances to the next line once the speaker finishes reading the current line.
+struct TeleprompterVoiceMatcher {
+    private let chars: [Character]
+    private let segmentForChar: [Int]
+    private let textSegmentIDs: [Int]
+    private let segmentEndChar: [Int: Int]
+    private let segmentStartChar: [Int: Int]
+
+    private(set) var cursor: Int = 0
+    private(set) var activeSegmentID: Int = 0
+    private var lastProcessedTail: String = ""
+
+    var progress: Double {
+        guard !chars.isEmpty else { return 0 }
+        return min(1.0, max(0.0, Double(cursor) / Double(chars.count)))
+    }
+
+    init(script: String) {
+        let segments = TeleprompterScriptSegment.build(from: script)
+        var builtChars: [Character] = []
+        var builtSegForChar: [Int] = []
+        var ids: [Int] = []
+        var starts: [Int: Int] = [:]
+        var ends: [Int: Int] = [:]
+
+        for seg in segments {
+            guard case .text(let id, let content) = seg else { continue }
+            let norm = Self.normalize(content)
+            guard !norm.isEmpty else { continue }
+            ids.append(id)
+            starts[id] = builtChars.count
+            for ch in norm {
+                builtChars.append(ch)
+                builtSegForChar.append(id)
+            }
+            ends[id] = builtChars.count
+        }
+        self.chars = builtChars
+        self.segmentForChar = builtSegForChar
+        self.textSegmentIDs = ids
+        self.segmentStartChar = starts
+        self.segmentEndChar = ends
+        self.activeSegmentID = ids.first ?? 0
+    }
+
+    static func normalize(_ input: String) -> [Character] {
+        input.lowercased().compactMap { ch in
+            if ch.isLetter || ch.isNumber {
+                return ch
+            }
+            return nil
+        }
+    }
+
+    mutating func reset() {
+        cursor = 0
+        activeSegmentID = textSegmentIDs.first ?? 0
+        lastProcessedTail = ""
+    }
+
+    mutating func stepSegment(delta: Int) -> Int {
+        guard !textSegmentIDs.isEmpty else { return 0 }
+        let currentPos = textSegmentIDs.firstIndex(of: activeSegmentID) ?? 0
+        let targetPos = min(textSegmentIDs.count - 1, max(0, currentPos + delta))
+        let targetID = textSegmentIDs[targetPos]
+        activeSegmentID = targetID
+        cursor = segmentStartChar[targetID] ?? cursor
+        lastProcessedTail = ""
+        return targetID
+    }
+
+    mutating func syncToFraction(_ fraction: Double) -> Int {
+        guard !chars.isEmpty else { return activeSegmentID }
+        let clamped = min(1.0, max(0.0, fraction))
+        let idx = min(chars.count - 1, max(0, Int((Double(chars.count - 1) * clamped).rounded())))
+        cursor = idx
+        activeSegmentID = segmentForChar[idx]
+        lastProcessedTail = ""
+        return activeSegmentID
+    }
+
+    /// Returns updated activeSegmentID when the spoken transcript moves forward.
+    @discardableResult
+    mutating func advance(recognizedText: String) -> Int? {
+        let norm = Self.normalize(recognizedText)
+        guard norm.count >= 2, cursor < chars.count else { return nil }
+
+        let tailSlice = Array(norm.suffix(10))
+        let tailKey = String(tailSlice)
+        if tailKey == lastProcessedTail { return nil }
+
+        let searchEnd = min(chars.count, cursor + 48)
+        var bestNewCursor: Int?
+
+        // Pass 1: exact suffix match (length 4 -> 3) closest to current cursor
+        for len in stride(from: min(4, tailSlice.count), through: 3, by: -1) {
+            let needle = Array(tailSlice.suffix(len))
+            if let endPos = findExact(needle, in: cursor..<searchEnd) {
+                bestNewCursor = endPos
+                break
+            }
+        }
+
+        // Pass 2: tolerant 3-of-4 match for Chinese homophones BEFORE falling back to 2-char bigrams
+        if bestNewCursor == nil && tailSlice.count >= 4 {
+            let lastFour = Array(tailSlice.suffix(4))
+            if let endPos = findFuzzy(lastFour, minHits: 3, in: cursor..<searchEnd) {
+                bestNewCursor = endPos
+            }
+        }
+
+        // Pass 3: exact 2-char suffix or 2-of-3 within short forward window
+        if bestNewCursor == nil {
+            let shortEnd = min(chars.count, cursor + 24)
+            let lastTwo = Array(tailSlice.suffix(2))
+            if let endPos = findExact(lastTwo, in: cursor..<shortEnd) {
+                bestNewCursor = endPos
+            } else if tailSlice.count >= 3 {
+                let lastThree = Array(tailSlice.suffix(3))
+                if let endPos = findFuzzy(lastThree, minHits: 2, in: cursor..<shortEnd) {
+                    bestNewCursor = endPos
+                }
+            }
+        }
+
+        guard let newCursor = bestNewCursor, newCursor > cursor else { return nil }
+        cursor = newCursor
+        lastProcessedTail = tailKey
+
+        // Determine active line: if we reached within 1 char of the end of current segment, jump to next line.
+        let segIdx = min(chars.count - 1, max(0, cursor - 1))
+        var resolvedSegID = segmentForChar[segIdx]
+        if let endOfSeg = segmentEndChar[resolvedSegID], cursor >= max(1, endOfSeg - 1),
+           let pos = textSegmentIDs.firstIndex(of: resolvedSegID), pos + 1 < textSegmentIDs.count {
+            resolvedSegID = textSegmentIDs[pos + 1]
+        }
+        if resolvedSegID != activeSegmentID {
+            activeSegmentID = resolvedSegID
+            return resolvedSegID
+        }
+        return activeSegmentID
+    }
+
+    private func findExact(_ needle: [Character], in range: Range<Int>) -> Int? {
+        let n = needle.count
+        guard n > 0, range.upperBound - range.lowerBound >= n else { return nil }
+        for start in range.lowerBound...(range.upperBound - n) {
+            var matched = true
+            for i in 0..<n where chars[start + i] != needle[i] {
+                matched = false
+                break
+            }
+            if matched {
+                return start + n
+            }
+        }
+        return nil
+    }
+
+    private func findFuzzy(_ pattern: [Character], minHits: Int, in range: Range<Int>) -> Int? {
+        let n = pattern.count
+        guard n > 0, range.upperBound - range.lowerBound >= n else { return nil }
+        for start in range.lowerBound...(range.upperBound - n) {
+            var hits = 0
+            for i in 0..<n where chars[start + i] == pattern[i] {
+                hits += 1
+            }
+            if hits >= minHits {
+                return start + n
+            }
+        }
+        return nil
+    }
+}
+
 #if os(iOS)
-final class TeleprompterCameraController: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate {
+private final class SpeechRequestBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: SFSpeechAudioBufferRecognitionRequest?
+
+    func set(_ request: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.lock()
+        current = request
+        lock.unlock()
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer) {
+        lock.lock()
+        let req = current
+        lock.unlock()
+        req?.append(buffer)
+    }
+
+    func append(_ sampleBuffer: CMSampleBuffer) {
+        lock.lock()
+        let req = current
+        lock.unlock()
+        req?.appendAudioSampleBuffer(sampleBuffer)
+    }
+}
+
+@MainActor
+final class TeleprompterVoiceFollower: ObservableObject {
+    @Published private(set) var isListening = false
+    @Published private(set) var statusNotice: String?
+    @Published private(set) var activeSegmentID: Int = 0
+    @Published private(set) var progress: Double = 0
+    @Published private(set) var fellBackToAutoScroll = false
+
+    private var matcher = TeleprompterVoiceMatcher(script: "")
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var audioEngine: AVAudioEngine?
+    private var rolloverTask: Task<Void, Never>?
+    private var usesExternalAudio = false
+    private var active = false
+    private let requestBox = SpeechRequestBox()
+
+    func configure(script: String) {
+        matcher = TeleprompterVoiceMatcher(script: script)
+        activeSegmentID = matcher.activeSegmentID
+        progress = matcher.progress
+    }
+
+    func reset(script: String) {
+        matcher = TeleprompterVoiceMatcher(script: script)
+        activeSegmentID = matcher.activeSegmentID
+        progress = matcher.progress
+        if active {
+            restartRecognitionSession()
+        }
+    }
+
+    func stepSegment(delta: Int) {
+        activeSegmentID = matcher.stepSegment(delta: delta)
+        progress = matcher.progress
+    }
+
+    func syncToFraction(_ fraction: Double) {
+        activeSegmentID = matcher.syncToFraction(fraction)
+        progress = matcher.progress
+    }
+
+    func start(script: String, externalAudioSource: Bool) {
+        stop()
+        matcher = TeleprompterVoiceMatcher(script: script)
+        activeSegmentID = matcher.activeSegmentID
+        progress = matcher.progress
+        usesExternalAudio = externalAudioSource
+        fellBackToAutoScroll = false
+        statusNotice = nil
+        active = true
+
+        #if targetEnvironment(simulator)
+        statusNotice = "模拟器无实时麦克风，已切换为匀速滚动"
+        fellBackToAutoScroll = true
+        active = false
+        return
+        #else
+        requestPermissionsAndBegin()
+        #endif
+    }
+
+    func stop() {
+        active = false
+        rolloverTask?.cancel()
+        rolloverTask = nil
+        stopRecognitionOnly()
+        if let engine = audioEngine {
+            if engine.isRunning {
+                engine.stop()
+            }
+            engine.inputNode.removeTap(onBus: 0)
+            audioEngine = nil
+        }
+        isListening = false
+    }
+
+    nonisolated func appendExternalAudioSampleBuffer(_ sampleBuffer: CMSampleBuffer) {
+        requestBox.append(sampleBuffer)
+    }
+
+    private func requestPermissionsAndBegin() {
+        SFSpeechRecognizer.requestAuthorization { [weak self] authStatus in
+            Task { @MainActor [weak self] in
+                guard let self, self.active else { return }
+                guard authStatus == .authorized else {
+                    self.fallback("未授予语音识别权限，已切换为匀速滚动")
+                    return
+                }
+                if self.usesExternalAudio {
+                    self.beginRecognitionPipeline()
+                } else {
+                    AVCaptureDevice.requestAccess(for: .audio) { [weak self] micGranted in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.active else { return }
+                            guard micGranted else {
+                                self.fallback("未授予麦克风权限，已切换为匀速滚动")
+                                return
+                            }
+                            self.beginRecognitionPipeline()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func fallback(_ message: String) {
+        statusNotice = message
+        fellBackToAutoScroll = true
+        stop()
+    }
+
+    private func beginRecognitionPipeline() {
+        guard let recognizer, recognizer.isAvailable else {
+            fallback("当前离线语音识别不可用，已切换为匀速滚动")
+            return
+        }
+        if !usesExternalAudio {
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+                try session.setActive(true, options: .notifyOthersOnDeactivation)
+                let engine = AVAudioEngine()
+                let inputNode = engine.inputNode
+                let format = inputNode.outputFormat(forBus: 0)
+                inputNode.removeTap(onBus: 0)
+                let box = self.requestBox
+                inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+                    box.append(buffer)
+                }
+                engine.prepare()
+                try engine.start()
+                self.audioEngine = engine
+            } catch {
+                fallback("麦克风启动失败，已切换为匀速滚动")
+                return
+            }
+        }
+        restartRecognitionSession()
+    }
+
+    private func stopRecognitionOnly() {
+        requestBox.set(nil)
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+    }
+
+    private func restartRecognitionSession() {
+        guard active, let recognizer, recognizer.isAvailable else { return }
+        stopRecognitionOnly()
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        if recognizer.supportsOnDeviceRecognition {
+            request.requiresOnDeviceRecognition = true
+        }
+        recognitionRequest = request
+        requestBox.set(request)
+
+        isListening = true
+        statusNotice = nil
+
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            Task { @MainActor [weak self] in
+                guard let self, self.active else { return }
+                if let result {
+                    let text = result.bestTranscription.formattedString
+                    if let nextSeg = self.matcher.advance(recognizedText: text) {
+                        self.activeSegmentID = nextSeg
+                        self.progress = self.matcher.progress
+                    }
+                    if result.isFinal {
+                        self.restartRecognitionSession()
+                    }
+                } else if error != nil {
+                    // Transient silence timeout: seamlessly restart while preserving cursor
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    if self.active {
+                        self.restartRecognitionSession()
+                    }
+                }
+            }
+        }
+
+        // Proactively rotate before iOS 60-second ASR limit so long talks never stall.
+        rolloverTask?.cancel()
+        rolloverTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 45_000_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { [weak self] in
+                guard let self, self.active else { return }
+                self.restartRecognitionSession()
+            }
+        }
+    }
+}
+
+final class TeleprompterCameraController: NSObject, ObservableObject, AVCaptureFileOutputRecordingDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     @Published var isRunning = false
     @Published var isRecording = false
     @Published var cameraNotice: String?
     @Published var audioNotice: String?
 
+    var onAudioSampleBuffer: ((CMSampleBuffer) -> Void)?
+
     private let movieOutput = AVCaptureMovieFileOutput()
+    private let audioDataOutput = AVCaptureAudioDataOutput()
     private let sessionQueue = DispatchQueue(label: "com.videoscribe.teleprompter.camera")
+    private let audioSampleQueue = DispatchQueue(label: "com.videoscribe.teleprompter.audioSample")
     private let callbackLock = NSLock()
     private var configured = false
     private var tearingDown = false
@@ -146,6 +647,11 @@ final class TeleprompterCameraController: NSObject, ObservableObject, AVCaptureF
                     if self.session.canAddOutput(self.movieOutput) {
                         self.session.addOutput(self.movieOutput)
                     }
+                    // Tee audio stream to speech follower without competing for AVAudioSession.
+                    self.audioDataOutput.setSampleBufferDelegate(self, queue: self.audioSampleQueue)
+                    if self.session.canAddOutput(self.audioDataOutput) {
+                        self.session.addOutput(self.audioDataOutput)
+                    }
                     if let videoConn = self.movieOutput.connection(with: .video),
                        videoConn.isVideoRotationAngleSupported(90) {
                         videoConn.videoRotationAngle = 90
@@ -175,12 +681,21 @@ final class TeleprompterCameraController: NSObject, ObservableObject, AVCaptureF
         }
     }
 
+    nonisolated func captureOutput(
+        _ output: AVCaptureOutput,
+        didOutput sampleBuffer: CMSampleBuffer,
+        from connection: AVCaptureConnection
+    ) {
+        onAudioSampleBuffer?(sampleBuffer)
+    }
+
     func stop() {
         callbackLock.lock()
         tearingDown = true
         isRecordingRequested = false
         recordingCompletion = nil
         callbackLock.unlock()
+        onAudioSampleBuffer = nil
 
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -357,7 +872,7 @@ struct TeleprompterSetupView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .topLeading) {
                     if store.script.isEmpty {
-                        Text("在此输入或粘贴你的口播稿件，支持一键断句排版与前置镜头录制提词…")
+                        Text("在此输入或粘贴你的口播稿件，支持语音跟读跳行与前置镜头边看边录…")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 14)
@@ -401,13 +916,27 @@ struct TeleprompterSetupView: View {
             Text("提词参数")
                 .font(.subheadline.weight(.bold))
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text("滚动速度")
-                    Spacer()
-                    Text(String(format: "%.1fx", store.speed)).monospacedDigit().foregroundStyle(.secondary)
-                }.font(.subheadline)
-                Slider(value: $store.speed, in: 0.5...3.0, step: 0.1)
+            Picker("滚动模式", selection: $store.scrollMode) {
+                ForEach(TeleprompterScrollMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("teleprompterScrollModePicker")
+
+            if store.scrollMode == .voiceFollow {
+                Text("本机离线识别口播内容，读完当前行自动平滑跳至下一行，不读不滚。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("滚动速度")
+                        Spacer()
+                        Text(String(format: "%.1fx", store.speed)).monospacedDigit().foregroundStyle(.secondary)
+                    }.font(.subheadline)
+                    Slider(value: $store.speed, in: 0.5...3.0, step: 0.1)
+                }
             }
 
             VStack(alignment: .leading, spacing: 2) {
@@ -422,6 +951,12 @@ struct TeleprompterSetupView: View {
             Toggle("前置镜头取景 + 边看边录", isOn: $store.cameraBackdrop)
                 .font(.subheadline)
                 .tint(accent)
+
+            if store.cameraBackdrop {
+                Toggle("录完自动保存到相册", isOn: $store.autoSaveToPhotos)
+                    .font(.subheadline)
+                    .tint(accent)
+            }
 
             Toggle("深色高对比提词背景", isOn: $store.darkTheme)
                 .font(.subheadline)
@@ -444,67 +979,19 @@ struct TeleprompterSetupView: View {
     }
 }
 
-private enum ScriptSegment: Identifiable {
-    case spacer(Int)
-    case text(Int, String)
-
-    var id: Int {
-        switch self {
-        case .spacer(let idx), .text(let idx, _):
-            return idx
-        }
+private struct SegmentYPreferenceKey: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }
 
 private struct TeleprompterScriptBody: View {
-    let script: String
+    let segments: [TeleprompterScriptSegment]
     let fontSize: Double
     let textColor: Color
     let textWidth: CGFloat
-
-    private var segments: [ScriptSegment] {
-        let normalized = script
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-        var rawLines = normalized.components(separatedBy: "\n")
-        while let last = rawLines.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
-            rawLines.removeLast()
-        }
-        var result: [ScriptSegment] = []
-        var nextIndex = 0
-        for line in rawLines {
-            if line.trimmingCharacters(in: .whitespaces).isEmpty {
-                result.append(.spacer(nextIndex))
-                nextIndex += 1
-            } else if line.count <= 400 {
-                result.append(.text(nextIndex, line))
-                nextIndex += 1
-            } else {
-                for chunk in Self.chunkLongLine(line) {
-                    result.append(.text(nextIndex, chunk))
-                    nextIndex += 1
-                }
-            }
-        }
-        return result
-    }
-
-    private static func chunkLongLine(_ line: String) -> [String] {
-        let breakChars: Set<Character> = ["。", "！", "？", "；", "…", "!", "?", "，", ",", " "]
-        var chunks: [String] = []
-        var current = ""
-        for ch in line {
-            current.append(ch)
-            if (current.count >= 240 && breakChars.contains(ch)) || current.count >= 300 {
-                chunks.append(current)
-                current = ""
-            }
-        }
-        if !current.isEmpty {
-            chunks.append(current)
-        }
-        return chunks
-    }
+    let activeSegmentID: Int?
 
     var body: some View {
         let paragraphSpacing = max(10, CGFloat(fontSize) * 0.42)
@@ -517,21 +1004,31 @@ private struct TeleprompterScriptBody: View {
                 case .spacer:
                     Color.clear
                         .frame(height: blankGap)
-                case .text(_, let content):
+                case .text(let id, let content):
+                    let isPast = activeSegmentID.map { id < $0 } ?? false
                     Text(content)
                         .font(.system(size: fontSize, weight: .semibold))
                         .lineSpacing(lineGap)
                         .lineLimit(nil)
-                        .foregroundStyle(textColor)
+                        .foregroundStyle(textColor.opacity(isPast ? 0.42 : 1.0))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(width: textWidth, alignment: .leading)
+                        .background(
+                            GeometryReader { segGeo in
+                                Color.clear.preference(
+                                    key: SegmentYPreferenceKey.self,
+                                    value: [id: segGeo.frame(in: .named("teleprompterScriptSpace")).minY]
+                                )
+                            }
+                        )
                 }
             }
         }
         .padding(.horizontal, 24)
         .frame(width: textWidth + 48, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
+        .coordinateSpace(name: "teleprompterScriptSpace")
     }
 }
 
@@ -542,6 +1039,7 @@ struct TeleprompterRunnerView: View {
 
     #if os(iOS)
     @StateObject private var camera = TeleprompterCameraController()
+    @StateObject private var voiceFollower = TeleprompterVoiceFollower()
     @State private var keepAliveToken: AppKeepAlive.Token?
     #endif
 
@@ -549,15 +1047,29 @@ struct TeleprompterRunnerView: View {
     @State private var countdown = 0
     @State private var countdownTask: Task<Void, Never>?
     @State private var accumulatedOffset: CGFloat = 0
+    @State private var voiceTargetOffset: CGFloat = 0
     @State private var playAnchorDate: Date?
     @State private var dragDeltaY: CGFloat = 0
     @State private var isDragging = false
     @State private var contentHeight: CGFloat = 0
     @State private var viewportHeight: CGFloat = 400
+    @State private var segmentTopY: [Int: CGFloat] = [:]
     @State private var recordedURL: URL?
     @State private var savedToPhotosNotice: String?
     @State private var saveNoticeIsError = false
     @State private var saveVideoTask: Task<Void, Never>?
+
+    private var segments: [TeleprompterScriptSegment] {
+        TeleprompterScriptSegment.build(from: store.script)
+    }
+
+    private var isVoiceModeActive: Bool {
+        #if os(iOS)
+        return store.scrollMode == .voiceFollow && !voiceFollower.fellBackToAutoScroll
+        #else
+        return false
+        #endif
+    }
 
     private var pointsPerSecond: CGFloat {
         CGFloat(store.speed * 42.0)
@@ -607,23 +1119,44 @@ struct TeleprompterRunnerView: View {
             #if os(iOS)
             keepAliveToken = AppKeepAlive.begin(name: "VideoScribeTeleprompter")
             if store.cameraBackdrop {
+                camera.onAudioSampleBuffer = { [weak voiceFollower] sample in
+                    voiceFollower?.appendExternalAudioSampleBuffer(sample)
+                }
                 camera.start()
             }
+            voiceFollower.configure(script: store.script)
             #endif
             startWithCountdown()
         }
-        .onChange(of: store.script) { _, _ in
+        .onChange(of: store.script) { _, newScript in
             accumulatedOffset = 0
+            voiceTargetOffset = 0
             dragDeltaY = 0
             isDragging = false
-            playAnchorDate = playing ? Date() : nil
+            playAnchorDate = playing && !isVoiceModeActive ? Date() : nil
+            #if os(iOS)
+            voiceFollower.reset(script: newScript)
+            #endif
         }
+        #if os(iOS)
+        .onChange(of: voiceFollower.activeSegmentID) { _, newSegID in
+            guard isVoiceModeActive, playing, !isDragging else { return }
+            scrollToVoiceSegment(newSegID)
+        }
+        .onChange(of: voiceFollower.fellBackToAutoScroll) { _, fellBack in
+            if fellBack && playing {
+                accumulatedOffset = voiceTargetOffset
+                playAnchorDate = Date()
+            }
+        }
+        #endif
         .onDisappear {
             countdownTask?.cancel()
             countdownTask = nil
             saveVideoTask?.cancel()
             saveVideoTask = nil
             #if os(iOS)
+            voiceFollower.stop()
             camera.stop()
             keepAliveToken?.end()
             keepAliveToken = nil
@@ -654,6 +1187,18 @@ struct TeleprompterRunnerView: View {
         #endif
     }
 
+    private var statusBadgeText: String {
+        if isVoiceModeActive {
+            #if os(iOS)
+            if playing && voiceFollower.isListening {
+                return "语音跟读中 · \(Int(store.fontSize))pt"
+            }
+            #endif
+            return playing ? "语音跟读 · \(Int(store.fontSize))pt" : "已暂停 · 语音跟读"
+        }
+        return playing ? String(format: "%.1fx · %dpt", store.speed, Int(store.fontSize)) : String(format: "已暂停 · %.1fx", store.speed)
+    }
+
     private var topBar: some View {
         HStack(spacing: 8) {
             Button {
@@ -668,37 +1213,56 @@ struct TeleprompterRunnerView: View {
             }
             .accessibilityIdentifier("teleprompterExitButton")
 
-            Text(playing ? String(format: "%.1fx · %dpt", store.speed, Int(store.fontSize)) : String(format: "已暂停 · %.1fx", store.speed))
-                .font(.caption.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.black.opacity(0.48), in: Capsule())
-                .accessibilityIdentifier("teleprompterSpeedBadge")
+            HStack(spacing: 5) {
+                #if os(iOS)
+                if isVoiceModeActive && playing && voiceFollower.isListening {
+                    Circle()
+                        .fill(Color.green)
+                        .frame(width: 7, height: 7)
+                }
+                #endif
+                Text(statusBadgeText)
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.black.opacity(0.48), in: Capsule())
+            .accessibilityIdentifier("teleprompterSpeedBadge")
 
             Spacer()
-            #if os(iOS)
-            if let notice = camera.cameraNotice ?? camera.audioNotice, store.cameraBackdrop {
-                Text(notice)
-                    .font(.caption2)
-                    .foregroundStyle(.yellow)
-                    .lineLimit(1)
+
+            Button {
+                switchScrollModeLive()
+            } label: {
+                Text(isVoiceModeActive ? "切匀速" : "切跟读")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(.black.opacity(0.48), in: Capsule())
             }
-            #endif
-            if let savedToPhotosNotice {
-                Text(savedToPhotosNotice)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(saveNoticeIsError ? .red : .green)
-                    .lineLimit(2)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(.black.opacity(0.6), in: Capsule())
-            }
+            .accessibilityIdentifier("teleprompterModeSwitchButton")
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.bottom, 4)
+        .overlay(alignment: .bottom) {
+            #if os(iOS)
+            let bannerText = savedToPhotosNotice ?? voiceFollower.statusNotice ?? (store.cameraBackdrop ? (camera.cameraNotice ?? camera.audioNotice) : nil)
+            if let bannerText {
+                Text(bannerText)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(saveNoticeIsError ? .red : .yellow)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .background(.black.opacity(0.65), in: Capsule())
+                    .offset(y: 26)
+            }
+            #endif
+        }
     }
 
     private var readingViewport: some View {
@@ -712,22 +1276,24 @@ struct TeleprompterRunnerView: View {
             let isLightMode = !store.darkTheme && !store.cameraBackdrop
             let textColor: Color = isLightMode ? .black : .white
             let guideColor: Color = isLightMode ? Color.orange.opacity(0.92) : Color.yellow.opacity(0.9)
-            let isPaused = !playing || countdown > 0
+            let isTimelinePaused = !playing || countdown > 0 || isVoiceModeActive
 
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: isPaused)) { context in
-                let elapsed: CGFloat = {
-                    guard !isPaused, let anchor = playAnchorDate else { return 0 }
-                    return CGFloat(max(0, context.date.timeIntervalSince(anchor))) * pointsPerSecond
-                }()
-                let rawOffset = accumulatedOffset + elapsed - dragDeltaY
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: isTimelinePaused)) { context in
                 let maxOffset = computeMaxOffset(contentHeight: contentHeight)
+                let baseOffset: CGFloat = {
+                    if isVoiceModeActive {
+                        return voiceTargetOffset
+                    }
+                    guard !isTimelinePaused, let anchor = playAnchorDate else { return accumulatedOffset }
+                    return accumulatedOffset + CGFloat(max(0, context.date.timeIntervalSince(anchor))) * pointsPerSecond
+                }()
+                let rawOffset = baseOffset - dragDeltaY
                 let clampedOffset = min(maxOffset, max(0, rawOffset))
-                let reachedEnd = playing && countdown == 0 && !isDragging && contentHeight > 0 && maxOffset > 0 && rawOffset >= maxOffset
+                let reachedEnd = !isVoiceModeActive && playing && countdown == 0 && !isDragging && contentHeight > 0 && maxOffset > 0 && rawOffset >= maxOffset
 
                 Color.clear
                     .frame(width: vpW, height: vpH)
                     .overlay(alignment: .top) {
-                        // Soft feathered eye-line focal glow behind text + outer-margin pointers so no box edge cuts lines.
                         ZStack {
                             LinearGradient(
                                 stops: [
@@ -761,10 +1327,11 @@ struct TeleprompterRunnerView: View {
                             .frame(width: vpW, height: vpH)
                             .overlay(alignment: .top) {
                                 TeleprompterScriptBody(
-                                    script: store.script,
+                                    segments: segments,
                                     fontSize: store.fontSize,
                                     textColor: textColor,
-                                    textWidth: textWidth
+                                    textWidth: textWidth,
+                                    activeSegmentID: activeHighlightSegmentID
                                 )
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("teleprompterScriptContent")
@@ -773,8 +1340,12 @@ struct TeleprompterRunnerView: View {
                                         contentHeight = newH
                                     }
                                 }
+                                .onPreferenceChange(SegmentYPreferenceKey.self) { map in
+                                    segmentTopY = map
+                                }
                                 .scaleEffect(x: store.mirrored ? -1 : 1, y: 1)
                                 .offset(y: startY - clampedOffset)
+                                .animation(isVoiceModeActive && !isDragging ? .easeOut(duration: 0.35) : nil, value: voiceTargetOffset)
                             }
                             .clipped()
                             .mask(
@@ -807,7 +1378,17 @@ struct TeleprompterRunnerView: View {
                             }
                             .onEnded { value in
                                 isDragging = false
-                                commitScrollProgress(now: Date(), extraDelta: -value.translation.height)
+                                if isVoiceModeActive {
+                                    let maxOff = computeMaxOffset(contentHeight: contentHeight)
+                                    voiceTargetOffset = min(maxOff, max(0, voiceTargetOffset - value.translation.height))
+                                    #if os(iOS)
+                                    if maxOff > 0 {
+                                        voiceFollower.syncToFraction(Double(voiceTargetOffset / maxOff))
+                                    }
+                                    #endif
+                                } else {
+                                    commitScrollProgress(now: Date(), extraDelta: -value.translation.height)
+                                }
                                 dragDeltaY = 0
                             }
                     )
@@ -824,6 +1405,14 @@ struct TeleprompterRunnerView: View {
         }
     }
 
+    private var activeHighlightSegmentID: Int? {
+        #if os(iOS)
+        return isVoiceModeActive ? voiceFollower.activeSegmentID : nil
+        #else
+        return nil
+        #endif
+    }
+
     private var bottomControls: some View {
         VStack(spacing: 8) {
             if let recordedURL {
@@ -832,6 +1421,13 @@ struct TeleprompterRunnerView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.white)
                     Spacer()
+                    if !store.autoSaveToPhotos {
+                        Button("存相册") {
+                            saveRecordedVideoToPhotos(url: recordedURL)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.bordered)
+                    }
                     Button("用此视频转写/去字幕") {
                         onRecordedVideo?(recordedURL)
                         dismiss()
@@ -853,12 +1449,21 @@ struct TeleprompterRunnerView: View {
                 }
                 .accessibilityIdentifier("teleprompterResetButton")
 
-                Button {
-                    adjustSpeed(-0.2)
-                } label: {
-                    Text("慢").font(.caption.bold()).frame(width: 36, height: 36)
+                if isVoiceModeActive {
+                    Button {
+                        stepVoiceLine(-1)
+                    } label: {
+                        Text("上行").font(.caption.bold()).frame(width: 36, height: 36)
+                    }
+                    .accessibilityIdentifier("teleprompterPrevLineButton")
+                } else {
+                    Button {
+                        adjustSpeed(-0.2)
+                    } label: {
+                        Text("慢").font(.caption.bold()).frame(width: 36, height: 36)
+                    }
+                    .accessibilityIdentifier("teleprompterSlowButton")
                 }
-                .accessibilityIdentifier("teleprompterSlowButton")
 
                 Button {
                     togglePlayPause(at: Date())
@@ -871,12 +1476,21 @@ struct TeleprompterRunnerView: View {
                 }
                 .accessibilityIdentifier("teleprompterPlayPauseButton")
 
-                Button {
-                    adjustSpeed(0.2)
-                } label: {
-                    Text("快").font(.caption.bold()).frame(width: 36, height: 36)
+                if isVoiceModeActive {
+                    Button {
+                        stepVoiceLine(1)
+                    } label: {
+                        Text("下行").font(.caption.bold()).frame(width: 36, height: 36)
+                    }
+                    .accessibilityIdentifier("teleprompterNextLineButton")
+                } else {
+                    Button {
+                        adjustSpeed(0.2)
+                    } label: {
+                        Text("快").font(.caption.bold()).frame(width: 36, height: 36)
+                    }
+                    .accessibilityIdentifier("teleprompterFastButton")
                 }
-                .accessibilityIdentifier("teleprompterFastButton")
 
                 Button {
                     store.mirrored.toggle()
@@ -897,21 +1511,11 @@ struct TeleprompterRunnerView: View {
                                     try? FileManager.default.removeItem(at: old)
                                 }
                                 recordedURL = url
-                                saveNoticeIsError = false
-                                savedToPhotosNotice = "正在存入相册…"
-                                saveVideoTask?.cancel()
-                                saveVideoTask = Task {
-                                    do {
-                                        try await PhotoLibraryVideoSaver().saveVideo(fileURL: url)
-                                        guard !Task.isCancelled else { return }
-                                        saveNoticeIsError = false
-                                        savedToPhotosNotice = "已存入相册"
-                                    } catch is CancellationError {
-                                    } catch {
-                                        guard !Task.isCancelled else { return }
-                                        saveNoticeIsError = true
-                                        savedToPhotosNotice = "相册保存失败：\(error.localizedDescription)"
-                                    }
+                                if store.autoSaveToPhotos {
+                                    saveRecordedVideoToPhotos(url: url)
+                                } else {
+                                    saveNoticeIsError = false
+                                    savedToPhotosNotice = "已录制完成，可点下方存入相册"
                                 }
                             case .failure(let error):
                                 saveNoticeIsError = true
@@ -936,13 +1540,81 @@ struct TeleprompterRunnerView: View {
         .padding(.bottom, 16)
     }
 
+    private func saveRecordedVideoToPhotos(url: URL) {
+        saveNoticeIsError = false
+        savedToPhotosNotice = "正在存入相册…"
+        saveVideoTask?.cancel()
+        saveVideoTask = Task {
+            do {
+                try await PhotoLibraryVideoSaver().saveVideo(fileURL: url)
+                guard !Task.isCancelled else { return }
+                saveNoticeIsError = false
+                savedToPhotosNotice = "已存入相册"
+            } catch is CancellationError {
+            } catch {
+                guard !Task.isCancelled else { return }
+                saveNoticeIsError = true
+                savedToPhotosNotice = "相册保存失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func scrollToVoiceSegment(_ segID: Int) {
+        let maxOff = computeMaxOffset(contentHeight: contentHeight)
+        if let targetY = segmentTopY[segID] {
+            voiceTargetOffset = min(maxOff, max(0, targetY))
+        } else {
+            #if os(iOS)
+            voiceTargetOffset = min(maxOff, max(0, maxOff * CGFloat(voiceFollower.progress)))
+            #endif
+        }
+    }
+
+    private func stepVoiceLine(_ delta: Int) {
+        #if os(iOS)
+        voiceFollower.stepSegment(delta: delta)
+        scrollToVoiceSegment(voiceFollower.activeSegmentID)
+        #endif
+    }
+
+    private func switchScrollModeLive() {
+        let now = Date()
+        if isVoiceModeActive {
+            #if os(iOS)
+            voiceFollower.stop()
+            #endif
+            accumulatedOffset = voiceTargetOffset
+            store.scrollMode = .autoScroll
+            playAnchorDate = playing ? now : nil
+        } else {
+            commitScrollProgress(now: now)
+            voiceTargetOffset = accumulatedOffset
+            store.scrollMode = .voiceFollow
+            #if os(iOS)
+            if playing {
+                voiceFollower.start(script: store.script, externalAudioSource: store.cameraBackdrop)
+                let maxOff = computeMaxOffset(contentHeight: contentHeight)
+                if maxOff > 0 {
+                    voiceFollower.syncToFraction(Double(voiceTargetOffset / maxOff))
+                }
+            }
+            #endif
+        }
+    }
+
     private func startWithCountdown() {
         countdownTask?.cancel()
         guard store.countdownSeconds > 0 else {
             countdown = 0
             playing = true
-            // Hold scrolling briefly while fullScreenCover transition finishes so line 1 starts inside the focus band.
-            playAnchorDate = Date().addingTimeInterval(0.75)
+            if isVoiceModeActive {
+                #if os(iOS)
+                voiceFollower.start(script: store.script, externalAudioSource: store.cameraBackdrop)
+                #endif
+            } else {
+                // Hold scrolling briefly while fullScreenCover transition finishes so line 1 starts inside the focus band.
+                playAnchorDate = Date().addingTimeInterval(0.75)
+            }
             return
         }
         countdown = store.countdownSeconds
@@ -955,7 +1627,13 @@ struct TeleprompterRunnerView: View {
                 countdown -= 1
             }
             playing = true
-            playAnchorDate = Date()
+            if isVoiceModeActive {
+                #if os(iOS)
+                voiceFollower.start(script: store.script, externalAudioSource: store.cameraBackdrop)
+                #endif
+            } else {
+                playAnchorDate = Date()
+            }
         }
     }
 
@@ -973,20 +1651,43 @@ struct TeleprompterRunnerView: View {
             countdownTask?.cancel()
             countdown = 0
             playing = true
-            playAnchorDate = now
+            if isVoiceModeActive {
+                #if os(iOS)
+                voiceFollower.start(script: store.script, externalAudioSource: store.cameraBackdrop)
+                #endif
+            } else {
+                playAnchorDate = now
+            }
             return
         }
         if playing {
-            commitScrollProgress(now: now)
+            if isVoiceModeActive {
+                #if os(iOS)
+                voiceFollower.stop()
+                #endif
+            } else {
+                commitScrollProgress(now: now)
+            }
             playing = false
             playAnchorDate = nil
         } else {
-            let maxOff = computeMaxOffset(contentHeight: contentHeight)
-            if maxOff > 0 && accumulatedOffset >= maxOff - 1 {
-                accumulatedOffset = 0
+            if isVoiceModeActive {
+                playing = true
+                #if os(iOS)
+                voiceFollower.start(script: store.script, externalAudioSource: store.cameraBackdrop)
+                let maxOff = computeMaxOffset(contentHeight: contentHeight)
+                if maxOff > 0 {
+                    voiceFollower.syncToFraction(Double(voiceTargetOffset / maxOff))
+                }
+                #endif
+            } else {
+                let maxOff = computeMaxOffset(contentHeight: contentHeight)
+                if maxOff > 0 && accumulatedOffset >= maxOff - 1 {
+                    accumulatedOffset = 0
+                }
+                playing = true
+                playAnchorDate = now
             }
-            playing = true
-            playAnchorDate = now
         }
     }
 
@@ -998,9 +1699,15 @@ struct TeleprompterRunnerView: View {
 
     private func resetToTop() {
         accumulatedOffset = 0
+        voiceTargetOffset = 0
         dragDeltaY = 0
         isDragging = false
-        playAnchorDate = playing ? Date() : nil
+        playAnchorDate = playing && !isVoiceModeActive ? Date() : nil
+        #if os(iOS)
+        if isVoiceModeActive {
+            voiceFollower.reset(script: store.script)
+        }
+        #endif
     }
 }
 

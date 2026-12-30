@@ -390,6 +390,12 @@ struct VideoToolView: View {
                 if let script = env["VIDEO_SCRIBE_UITEST_TELEPROMPTER_SCRIPT"], !script.isEmpty {
                     teleprompterStore.script = script
                 }
+                if let modeStr = env["VIDEO_SCRIBE_UITEST_TELEPROMPTER_MODE"],
+                   let mode = TeleprompterScrollMode(rawValue: modeStr) {
+                    teleprompterStore.scrollMode = mode
+                } else if env["VIDEO_SCRIBE_UITEST_TELEPROMPTER_SPEED"] != nil {
+                    teleprompterStore.scrollMode = .autoScroll
+                }
                 if let speedStr = env["VIDEO_SCRIBE_UITEST_TELEPROMPTER_SPEED"], let sp = Double(speedStr) {
                     teleprompterStore.speed = min(3.0, max(0.5, sp))
                 }
@@ -474,11 +480,27 @@ struct VideoToolView: View {
                                 NavigationLink("数据连接设置") { CreatorServiceSettings() }
                                 NavigationLink("商单读取规则") { BriefRuleSettings() }
                             }
-                            VStack(spacing: 4) {
+                            VStack(spacing: 6) {
                                 Text("软件开发：无锋")
                                     .accessibilityIdentifier("settingsDeveloperCredit")
                                 Text(appVersionLabel)
                                     .accessibilityIdentifier("settingsAppVersion")
+                                if let expiration = automaticRenewal.expiration {
+                                    TimelineView(.everyMinute) { context in
+                                        Text("当前签名有效至 \(Self.renewalDateFormatter.string(from: expiration))（\(renewalTimeRemaining(expiration.timeIntervalSince(context.date)))）")
+                                            .accessibilityIdentifier("renewalSignatureExpiration")
+                                    }
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    Toggle("签名到期前通知", isOn: Binding(get: { automaticRenewal.isEnabled }, set: { enabled in
+                                        Task { await automaticRenewal.setEnabled(enabled) }
+                                    }))
+                                    .font(.caption)
+                                    .tint(accent)
+                                    .padding(.horizontal, 12)
+                                    .padding(.top, 2)
+                                    .accessibilityIdentifier("renewalNotificationToggle")
+                                }
                             }
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -731,7 +753,8 @@ struct VideoToolView: View {
 
     private var appVersionLabel: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        return "版本 V\(version)"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.isEmpty ? "版本 V\(version)" : "版本 V\(version) (\(build))"
     }
 
     private var isInteractionLocked: Bool {
@@ -1446,73 +1469,11 @@ struct VideoToolView: View {
             .background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 18))
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(accent.opacity(0.15), lineWidth: 1))
 
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "calendar.badge.clock").font(.title).foregroundStyle(accent)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("续签提醒").font(.headline)
-                        if let expiration = automaticRenewal.expiration {
-                            TimelineView(.everyMinute) { context in
-                                Text("当前签名有效至 \(Self.renewalDateFormatter.string(from: expiration))，\(renewalTimeRemaining(expiration.timeIntervalSince(context.date)))")
-                                    .accessibilityIdentifier("renewalSignatureExpiration")
-                            }.font(.caption).foregroundStyle(.secondary)
-                        } else {
-                            Text(reminderIsScheduled ? "已预约：\(Date(timeIntervalSince1970: reminderTimestamp).formatted(date: .abbreviated, time: .shortened))" : "按所选日期提醒一次，续签后请重设。")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
-                }
-                if let expiration = automaticRenewal.expiration {
-                    Toggle("开启通知", isOn: Binding(get: { automaticRenewal.isEnabled }, set: { enabled in
-                        Task { await automaticRenewal.setEnabled(enabled) }
-                    })).tint(accent).accessibilityIdentifier("renewalNotificationToggle")
-                    Text("到期前 48、24、6 小时提醒。")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if automaticRenewal.isEnabled {
-                        if automaticRenewal.isAcknowledged {
-                            Button("恢复本轮提醒") {
-                                automaticRenewal.restoreCurrentCycle()
-                            }
-                            .frame(minHeight: 44, alignment: .leading)
-                            .accessibilityIdentifier("renewalRestoreSettings")
-                        } else {
-                            stopRenewalButton(expiration, identifier: "renewalAcknowledgeSettings")
-                        }
-                    }
-                } else {
-                    DatePicker("提醒日期", selection: Binding(get: { reminderDate }, set: { date in
-                        let previous = reminderDate
-                        reminderDate = date
-                        if reminderIsScheduled { scheduleReminder(revertToOnFailure: previous) }
-                    }), in: Date()...)
-                    .environment(\.calendar, Calendar(identifier: .gregorian))
-                    .disabled(reminderTask != nil)
-                    .accessibilityIdentifier("renewalManualDate")
-                    Toggle("开启通知", isOn: Binding(get: { reminderIsScheduled }, set: { enabled in
-                        if enabled { scheduleReminder() } else { disableReminder() }
-                    })).tint(accent).disabled(reminderTask != nil).accessibilityIdentifier("renewalNotificationToggle")
-                }
-                let status = automaticRenewal.expiration == nil ? reminderStatus : automaticRenewal.status
-                if !status.isEmpty {
-                    Text(status).font(.footnote).accessibilityIdentifier("renewalStatus")
-                }
-                if automaticRenewal.expiration == nil ? reminderPermissionBlocked : automaticRenewal.permissionBlocked {
-                    Button("打开系统通知设置") {
-                        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
-                        UIApplication.shared.open(url)
-                    }
-                    .frame(minHeight: 44, alignment: .leading)
-                }
-                Button("查看续签步骤") { showRenewalSteps = true }
-                    .frame(minHeight: 44, alignment: .leading)
-            }.padding(16).background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(accent.opacity(0.15), lineWidth: 1))
             appearanceSettings
-            GroupBox {
-                VStack(alignment: .leading, spacing: 14) {
-                    Label("分享导入", systemImage: "square.and.arrow.up").font(.headline)
-                    if hasEmbeddedShareExtension {
+            if hasEmbeddedShareExtension {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Label("分享导入", systemImage: "square.and.arrow.up").font(.headline)
                         Text("在视频的系统分享菜单中选择“自媒体助手”。找不到时，复制链接并回“首页”点“粘贴”。").font(.subheadline)
                         let diagramLayout = typeSize.isAccessibilitySize
                             ? AnyLayout(VStackLayout(spacing: 12))
@@ -1529,8 +1490,6 @@ struct VideoToolView: View {
                             .frame(minHeight: 44, alignment: .leading)
                             .disabled(isInteractionLocked)
                         shareQueueControls()
-                    } else {
-                        Text("当前侧载安装包未包含系统分享扩展（避免与个人签名插件冲突）。请在其他应用点“复制链接”，再回到“首页”点击“粘贴”导入。").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -2299,23 +2258,10 @@ private struct RenewalStepsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("手动刷新") {
-                    Label("连接 Wi-Fi", systemImage: "wifi")
-                    Label("打开 LocalDevVPN 并连接", systemImage: "network")
-                    Label("打开 SideStore → My Apps", systemImage: "square.grid.2x2")
-                    Label("点击 Refresh All，检查两个应用的剩余天数", systemImage: "arrow.clockwise")
+                Section("续签说明") {
+                    Text("使用免费个人 Apple ID 安装时，签名每 7 天到期一次。推荐在你的 Mac 上通过 Xcode 或一键续签脚本免密刷新，也可使用其他电脑端签名工具原地覆盖安装，原有文稿与视频数据均会保留。")
                 }
-                Section("iPhone 快捷指令自动刷新") {
-                    Text("适用于 LocalDevVPN 1.3.0 和 SideStore 0.7.0。新建快捷指令，依次添加「LocalDevVPN」并选 Enable、「等待」5～10 秒、SideStore 的「Refresh All Apps」、「等待」1 秒，再添加「LocalDevVPN」并选 Disable。")
-                    Text("在「快捷指令 → 自动化」选择「特定时间」，设为每周两次或每天在家连 Wi-Fi 的时段，选择「立即运行」并指定刚建好的快捷指令。")
-                    Text("保持 SideStore 的「后台 App 刷新」开启，退出时留在后台，避免从 App 切换器划掉。")
-                    Text("先手动运行一次，在 SideStore 核对剩余天数。遇到报错时，连上 Wi-Fi 和 LocalDevVPN，再到 SideStore 手动刷新。")
-                }
-                Section("刷新完成后") {
-                    Text("打开自媒体助手，应用会识别新到期时间并自动安排提醒。使用手动日期提醒时，请重新选择下一次提醒日期。")
-                    Text("如果暂时不打开应用，可以长按到期通知，点「已完成续签」停止本轮提醒。")
-                }
-            }.navigationTitle("续签步骤").navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle("签名说明").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
         }
     }

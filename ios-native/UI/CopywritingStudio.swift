@@ -39,9 +39,9 @@ enum BYOKProvider: String, CaseIterable, Identifiable, Codable, Sendable {
     var defaultModel: String {
         switch self {
         case .deepseek: return "deepseek-chat"
-        case .doubao: return "doubao-1-5-pro-32k-250115"
+        case .doubao: return "doubao-seed-1-6-250615"
         case .gemini: return "gemini-2.5-flash"
-        case .minimax: return "MiniMax-Text-01"
+        case .minimax: return "MiniMax-M1"
         case .custom: return "gpt-4o-mini"
         }
     }
@@ -58,10 +58,10 @@ enum BYOKProvider: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var helpHint: String {
         switch self {
-        case .deepseek: return "填写你在 DeepSeek 开放平台申请的 API Key，按实际 token 计费，直连官方接口。"
-        case .doubao: return "填写火山方舟 API Key，模型名可替换为你的推理接入点 ID（ep-...）。"
-        case .gemini: return "支持 Google Gemini 官方 OpenAI 兼容接口（https://generativelanguage.googleapis.com/v1beta/openai）。"
-        case .minimax: return "填写 MiniMax 开放平台 API Key，支持 OpenAI 兼容对话协议。"
+        case .deepseek: return "填写你在 DeepSeek 开放平台申请的 API Key，模型名可自由手填，按实际 token 计费。"
+        case .doubao: return "填写火山方舟 API Key，模型名可按平台最新名称或推理接入点 ID（ep-...）自由手填。"
+        case .gemini: return "支持 Google Gemini 官方 OpenAI 兼容接口，模型名可自由替换为最新版本。"
+        case .minimax: return "填写 MiniMax 开放平台 API Key，支持 OpenAI 兼容对话协议，模型名可自由手填。"
         case .custom: return "支持任何 OpenAI `/chat/completions` 兼容接口（如本地 Ollama、中转网关或自建服务）。"
         }
     }

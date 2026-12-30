@@ -56,7 +56,7 @@ struct NativePlatformDownloader: ProgressDownloading {
         defer { session.finishTasksAndInvalidate() }
 
         var request = URLRequest(url: share.url)
-        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
+        request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1", forHTTPHeaderField: "User-Agent")
         request.setValue("text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5", forHTTPHeaderField: "Accept")
 
         let data: Data

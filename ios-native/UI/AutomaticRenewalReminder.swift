@@ -215,7 +215,7 @@ final class AutomaticRenewalReminder: ObservableObject {
     private static func notification(for slot: RenewalSchedule.Slot, expiration: Date) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = "自媒体助手续签提醒"
-        content.body = "签名将在约 \(slot.hours) 小时后到期。请打开 SideStore 刷新自媒体助手。"
+        content.body = "签名将在约 \(slot.hours) 小时后到期，请通过电脑或签名工具刷新自媒体助手。"
         content.sound = .default
         content.categoryIdentifier = RenewalSchedule.category
         content.userInfo = [RenewalSchedule.expirationKey: expiration.timeIntervalSince1970]
